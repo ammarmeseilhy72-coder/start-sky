@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Rana ✦ سماء النجوم</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Great+Vibes&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #040612;
+      --gold: #ffd98a;
+      --gold-bright: #fff1c9;
+      --rose: #f6a6c9;
+      --violet: #a78bfa;
+      --glass-bg: rgba(12, 16, 38, 0.56);
+      --glass-border: rgba(255, 224, 178, 0.2);
+      --text-main: #f8f6ff;
+      --text-soft: rgba(235, 229, 255, 0.78);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 35%, #121536 0%, #07091b 55%, #03040c 100%);
+      color: var(--text-main);
+      font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    #sky-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #sky-container:active {
+      cursor: grabbing;
+    }
+
+    /* Subtle atmospheric vignette */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 48%, rgba(2, 3, 10, 0.62) 100%);
+      z-index: 2;
+    }
+
+    /* Top HUD */
+    .hud-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-12px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .hud-top.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .progress-pill {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .progress-text {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--gold-bright);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .star-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .star-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 217, 138, 0.35);
+      transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .star-dot.lit {
+      background: var(--gold);
+      border-color: #fff;
+      box-shadow: 0 0 10px var(--gold), 0 0 18px var(--rose);
+      transform: scale(1.2);
+    }
+
+    .hud-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--gold-bright);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.22s ease, background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+      font-size: 1rem;
+    }
+
+    .icon-btn:hover {
+      background: rgba(34, 40, 86, 0.72);
+      border-color: rgba(255, 217, 138, 0.55);
+      box-shadow: 0 0 18px rgba(255, 217, 138, 0.24);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Welcome Overlay */
+    .welcome-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(10, 12, 32, 0.2) 0%, rgba(4, 6, 18, 0.5) 100%);
+      transition: opacity 0.9s ease, visibility 0.9s ease;
+    }
+
+    .welcome-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .welcome-card {
+      width: 100%;
+      max-width: 440px;
+      padding: 36px 28px 32px;
+      border-radius: 28px;
+      background: linear-gradient(155deg, rgba(20, 24, 56, 0.78), rgba(10, 12, 32, 0.72));
+      border: 1px solid rgba(255, 217, 138, 0.26);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      text-align: center;
+      animation: floatCard 6s ease-in-out infinite;
+    }
+
+    @keyframes floatCard {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .welcome-crest {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      margin-bottom: 18px;
+      background: radial-gradient(circle, rgba(255, 217, 138, 0.28), rgba(246, 166, 201, 0.08));
+      border: 1px solid rgba(255, 217, 138, 0.42);
+      box-shadow: 0 0 28px rgba(255, 217, 138, 0.25);
+      font-size: 1.55rem;
+      color: var(--gold-bright);
+    }
+
+    .welcome-title {
+      font-family: 'Amiri', serif;
+      font-size: 1.85rem;
+      font-weight: 700;
+      line-height: 1.45;
+      margin-bottom: 10px;
+      background: linear-gradient(95deg, #fff5dc 0%, #ffd98a 52%, #f6b6d3 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .welcome-sub {
+      font-size: 0.98rem;
+      line-height: 1.8;
+      color: var(--text-soft);
+      margin-bottom: 26px;
+    }
+
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 30px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 233, 185, 0.65);
+      background: linear-gradient(135deg, rgba(255, 217, 138, 0.28), rgba(246, 166, 201, 0.28));
+      color: #fffaf0;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(246, 166, 201, 0.22), 0 0 22px rgba(255, 217, 138, 0.2);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      background: linear-gradient(135deg, rgba(255, 217, 138, 0.4), rgba(246, 166, 201, 0.38));
+      box-shadow: 0 14px 36px rgba(246, 166, 201, 0.32), 0 0 30px rgba(255, 217, 138, 0.32);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .secondary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 217, 138, 0.45);
+      transform: translateY(-1px);
+    }
+
+    /* Bottom Message Card */
+    .message-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translate(-50%, 24px);
+      z-index: 12;
+      width: calc(100% - 32px);
+      max-width: 520px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .message-dock.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+    }
+
+    .message-card {
+      position: relative;
+      padding: 20px 24px;
+      border-radius: 22px;
+      background: linear-gradient(155deg, rgba(18, 22, 52, 0.78), rgba(10, 12, 30, 0.76));
+      border: 1px solid rgba(255, 217, 138, 0.26);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5);
+      text-align: center;
+    }
+
+    .message-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--gold);
+      margin-bottom: 8px;
+      letter-spacing: 0.03em;
+    }
+
+    .message-body {
+      font-family: 'Amiri', serif;
+      font-size: 1.32rem;
+      font-weight: 700;
+      line-height: 1.75;
+      color: #fff;
+      min-height: 32px;
+    }
+
+    .message-hint {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: rgba(235, 229, 255, 0.62);
+    }
+
+    /* Final Reveal Overlay (Compact floating banner so the 3D R shines above it) */
+    .final-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translate(-50%, 34px);
+      z-index: 15;
+      width: calc(100% - 28px);
+      max-width: 540px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 1s ease, transform 1s cubic-bezier(0.22, 1, 0.36, 1), visibility 1s ease;
+    }
+
+    .final-dock.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+    }
+
+    .final-card {
+      padding: 24px 26px 22px;
+      border-radius: 26px;
+      background: linear-gradient(155deg, rgba(24, 22, 58, 0.82), rgba(11, 12, 30, 0.82));
+      border: 1px solid rgba(255, 217, 138, 0.42);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6), 0 0 40px rgba(246, 166, 201, 0.14);
+      text-align: center;
+    }
+
+    .rana-signature {
+      font-family: 'Great Vibes', cursive;
+      font-style: normal;
+      font-size: 3rem;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      line-height: 1.15;
+      background: linear-gradient(90deg, #ffe7b3 0%, #ffffff 48%, #f8b4d2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+      text-shadow: 0 0 28px rgba(255, 217, 138, 0.25);
+    }
+
+    .final-quote {
+      font-family: 'Amiri', serif;
+      font-size: 1.32rem;
+      font-weight: 700;
+      line-height: 1.75;
+      color: #fffaf2;
+      margin-bottom: 6px;
+    }
+
+    .final-sub {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: var(--text-soft);
+      margin-bottom: 18px;
+    }
+
+    .final-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* Floating reopen pill when user hides final card to admire the 3D R */
+    .reopen-pill {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translate(-50%, 16px);
+      z-index: 14;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s ease, visibility 0.45s ease;
+    }
+
+    .reopen-pill.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+    }
+
+    /* Gentle initial drag/tap helper toast */
+    .sky-tip {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 11;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(14, 18, 42, 0.62);
+      border: 1px solid rgba(255, 217, 138, 0.22);
+      color: rgba(255, 241, 201, 0.9);
+      font-size: 0.82rem;
+      white-space: nowrap;
+      backdrop-filter: blur(10px);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    .sky-tip.visible {
+      opacity: 1;
+    }
+
+    /* 3D projected label for Rana above constellation on finale */
+    .constellation-banner {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.92);
+      z-index: 9;
+      pointer-events: none;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 1.2s ease, transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .constellation-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    .constellation-banner span {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.05rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: rgba(255, 232, 186, 0.85);
+      text-shadow: 0 0 18px rgba(255, 217, 138, 0.6);
+    }
+
+    @media (max-width: 600px) {
+      .hud-top {
+        padding: 12px 14px;
+      }
+      .progress-pill {
+        padding: 7px 12px;
+        gap: 8px;
+      }
+      .progress-text {
+        font-size: 0.8rem;
+      }
+      .welcome-card {
+        padding: 28px 20px 24px;
+      }
+      .welcome-title {
+        font-size: 1.42rem;
+      }
+      .message-card {
+        padding: 16px 18px;
+      }
+      .message-body {
+        font-size: 0.98rem;
+      }
+      .final-card {
+        padding: 18px 18px 16px;
+      }
+      .rana-signature {
+        font-size: 1.65rem;
+      }
+      .final-quote {
+        font-size: 1rem;
+      }
+      .sky-tip {
+        font-size: 0.76rem;
+        top: 64px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="sky-container" aria-label="سماء النجوم التفاعلية ثلاثية الأبعاد"></div>
+  <div class="vignette"></div>
+
+  <!-- Top HUD -->
+  <header class="hud-top" id="hudTop">
+    <div class="progress-pill" aria-live="polite">
+      <span class="progress-text" id="progressText">✦ 0 / 7 نجوم</span>
+      <div class="star-dots" id="starDots">
+        <span class="star-dot" data-idx="0"></span>
+        <span class="star-dot" data-idx="1"></span>
+        <span class="star-dot" data-idx="2"></span>
+        <span class="star-dot" data-idx="3"></span>
+        <span class="star-dot" data-idx="4"></span>
+        <span class="star-dot" data-idx="5"></span>
+        <span class="star-dot" data-idx="6"></span>
+      </div>
+    </div>
+
+    <div class="hud-actions">
+      <button class="icon-btn" id="wishBtn" type="button" title="إطلاق شهاب ✨" aria-label="إطلاق شهاب">🌠</button>
+      <button class="icon-btn" id="soundBtn" type="button" title="تشغيل أو كتم الصوت" aria-label="تبديل الصوت">🔊</button>
+      <button class="icon-btn" id="resetBtn" type="button" title="إعادة من البداية" aria-label="إعادة الرحلة">↻</button>
+    </div>
+  </header>
+
+  <div class="sky-tip" id="skyTip">المسي النجوم اللامعة ✨ واسحبي الشاشة عشان تلفي السما</div>
+
+  <div class="constellation-banner" id="constellationBanner">
+    <span>✦ Constellation of Rana ✦</span>
+  </div>
+
+  <!-- Welcome Overlay -->
+  <section class="welcome-overlay" id="welcomeOverlay">
+    <div class="welcome-card">
+      <div class="welcome-crest">🌟</div>
+      <h1 class="welcome-title">السماء الليلة مخبية حاجة لطيفة</h1>
+      <p class="welcome-sub">
+        في وسط كل النجوم دي، فيه 7 نجوم مميزة بتلمع مستنية لمستك.
+        اضغطي على كل واحدة عشان تقرئي رسالتها وتشوفي السما هترسم إيه في الآخر.
+      </p>
+      <button class="primary-btn" id="startBtn" type="button">
+        <span>ابدئي الرحلة</span>
+        <span>✨</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Star Message Card -->
+  <div class="message-dock" id="messageDock">
+    <div class="message-card">
+      <div class="message-meta" id="messageMeta">✦ النجمة ١ من ٧</div>
+      <p class="message-body" id="messageBody"></p>
+      <div class="message-hint" id="messageHint">اختاري نجمة تانية بتنور في السما ✨</div>
+    </div>
+  </div>
+
+  <!-- Final Reveal Card -->
+  <div class="final-dock" id="finalDock">
+    <div class="final-card">
+      <div class="rana-signature">Rana</div>
+      <p class="final-quote">«وسط كل الزحمة دي.. في ناس قريبة من القلب بتنوّر اليوم بوجودها.»</p>
+      <p class="final-sub">دايماً يا رب تفضلي مبسوطة، والضحكة الحلوة دي متفارقكيش أبداً 🌟</p>
+      <div class="final-actions">
+        <button class="primary-btn" id="admireBtn" type="button">تأمّل السماء ✨</button>
+        <button class="secondary-btn" id="meteorShowerBtn" type="button">مطر شهب 🌠</button>
+        <button class="secondary-btn" id="replayBtn" type="button">إعادة الرحلة ↻</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reopen Final Card Pill -->
+  <div class="reopen-pill" id="reopenPill">
+    <button class="secondary-btn" id="reopenFinalBtn" type="button">إظهار الرسالة ✦</button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // 1. CONSTELLATION DATA — Graceful 3D Letter "R" for Rana
+      // =========================================================
+      const STARS_DATA = [
+        {
+          id: 0,
+          pos: [-2.15, -2.95, 0.28],
+          message: 'بجد من أكتر الناس اللي كلامهم وقعدتهم بتغيّر المود للأحسن.'
+        },
+        {
+          id: 1,
+          pos: [-2.15, 0.15, -0.22],
+          message: 'في ناس وجودهم في اليوم بيخليه أخف وألطف بكتير.. وإنتِ منهم.'
+        },
+        {
+          id: 2,
+          pos: [-2.15, 3.05, 0.24],
+          message: 'ضحكتك وطاقتك الحلوة دايماً بتفرق مع كل اللي حواليكِ.'
+        },
+        {
+          id: 3,
+          pos: [0.85, 2.95, -0.26],
+          message: 'من أحلى الصُدف إني اتعرفت على شخصية رايقة ولطيفة زيك.'
+        },
+        {
+          id: 4,
+          pos: [2.15, 1.55, 0.3],
+          message: 'الكلام معاكِ دايماً بيعدّي بسرعة ومن غير أي تكلّف.'
+        },
+        {
+          id: 5,
+          pos: [0.55, 0.15, -0.18],
+          message: 'دايماً بتعرفي تخلي أبسط التفاصيل تتحول لذكرى حلوة.'
+        },
+        {
+          id: 6,
+          pos: [2.35, -2.95, 0.26],
+          message: 'عملت السماء الصغيرة دي مخصوص عشان تبتسمي بس، وتستاهلي كل حاجة حلوة.'
+        }
+      ];
+
+      // Edges forming a crisp, unmistakable glowing "R"
+      const CONSTELLATION_EDGES = [
+        [0, 1], // lower stem
+        [1, 2], // upper stem
+        [2, 3], // top bar
+        [3, 4], // upper right curve
+        [4, 5], // lower right curve
+        [5, 1], // closes the R loop
+        [5, 6]  // diagonal leg of the R
+      ];
+
+      // =========================================================
+      // 2. SYNTHESIZED COSMIC AUDIO (Web Audio API, no files)
+      // =========================================================
+      let audioCtx = null;
+      let masterGain = null;
+      let ambientStarted = false;
+      let isMuted = false;
+
+      // Dreamy pentatonic frequencies (D major pentatonic)
+      const STAR_NOTES = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 739.99];
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          audioCtx = new AudioContextClass();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = isMuted ? 0 : 0.45;
+          masterGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(function () {});
+        }
+        if (!ambientStarted && audioCtx) {
+          startAmbientPad();
+          ambientStarted = true;
+        }
+      }
+
+      function startAmbientPad() {
+        if (!audioCtx || !masterGain) return;
+        const padNotes = [146.83, 220.0, 293.66]; // D3, A3, D4
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 420;
+        filter.connect(masterGain);
+
+        padNotes.forEach(function (freq, idx) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = idx === 1 ? 'triangle' : 'sine';
+          osc.frequency.value = freq;
+          gain.gain.value = idx === 0 ? 0.055 : 0.03;
+
+          // Subtle breathing LFO
+          const lfo = audioCtx.createOscillator();
+          const lfoGain = audioCtx.createGain();
+          lfo.frequency.value = 0.08 + idx * 0.03;
+          lfoGain.gain.value = 0.015;
+          lfo.connect(lfoGain);
+          lfoGain.connect(gain.gain);
+          lfo.start();
+
+          osc.connect(gain);
+          gain.connect(filter);
+          osc.start();
+        });
+      }
+
+      function playStarChime(stepIndex) {
+        if (!audioCtx || isMuted) return;
+        const now = audioCtx.currentTime;
+        const baseFreq = STAR_NOTES[stepIndex % STAR_NOTES.length];
+
+        [1, 2].forEach(function (harmonic, hIdx) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = hIdx === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(baseFreq * harmonic, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(hIdx === 0 ? 0.22 : 0.06, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.85);
+
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + 1.9);
+        });
+      }
+
+      function playFinaleChord() {
+        if (!audioCtx || isMuted) return;
+        const now = audioCtx.currentTime;
+        const chord = [293.66, 369.99, 440.0, 554.37, 659.25, 880.0]; // Dmaj9 sparkle
+        chord.forEach(function (freq, idx) {
+          const t = now + idx * 0.11;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(0.14, t + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 3.4);
+
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 3.5);
+        });
+      }
+
+      function playWhoosh() {
+        if (!audioCtx || isMuted) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(980, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.45);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.52);
+      }
+
+      // =========================================================
+      // 3. THREE.JS 3D COSMIC SCENE
+      // =========================================================
+      const container = document.getElementById('sky-container');
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x050716, 0.011);
+
+      const camera = new THREE.PerspectiveCamera(
+        52,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        240
+      );
+
+      // Adaptive camera distance so the entire "R" fits comfortably on portrait mobile & desktop
+      function getIdealDistance(isFinale) {
+        const aspect = window.innerWidth / window.innerHeight;
+        const base = aspect < 0.72 ? 17.5 : aspect < 1.0 ? 14.5 : 12.2;
+        return isFinale ? base + 2.4 : base;
+      }
+
+      const cameraState = {
+        yaw: 0,
+        pitch: 0.06,
+        targetYaw: 0,
+        targetPitch: 0.06,
+        distance: getIdealDistance(false) + 10,
+        targetDistance: getIdealDistance(false) + 6,
+        autoOrbit: true,
+        finaleOrbit: false
+      };
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      container.appendChild(renderer.domElement);
+
+      // Procedural glowing textures (zero external image files)
+      function createGlowTexture(innerColor, midColor, outerColor) {
+        const size = 128;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+        grad.addColorStop(0, innerColor);
+        grad.addColorStop(0.24, midColor);
+        grad.addColorStop(0.62, outerColor);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function createSparkleTexture() {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const c = size / 2;
+
+        // Warm golden halo glow like 🌟
+        const grad = ctx.createRadialGradient(c, c, 8, c, c, c);
+        grad.addColorStop(0, 'rgba(255,248,200,0.95)');
+        grad.addColorStop(0.28, 'rgba(255,214,74,0.62)');
+        grad.addColorStop(0.58, 'rgba(255,175,64,0.18)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+
+        // Radiant burst rays around the 5-pointed star (just like 🌟)
+        ctx.save();
+        ctx.translate(c, c);
+        const rayCount = 10;
+        for (let i = 0; i < rayCount; i++) {
+          const angle = (i / rayCount) * Math.PI * 2 - Math.PI / 2;
+          const isLong = i % 2 === 0;
+          const innerR = isLong ? 54 : 60;
+          const outerR = isLong ? 116 : 94;
+          const rayGrad = ctx.createLinearGradient(
+            Math.cos(angle) * innerR, Math.sin(angle) * innerR,
+            Math.cos(angle) * outerR, Math.sin(angle) * outerR
+          );
+          rayGrad.addColorStop(0, 'rgba(255, 240, 150, 0.95)');
+          rayGrad.addColorStop(1, 'rgba(255, 200, 70, 0)');
+          ctx.strokeStyle = rayGrad;
+          ctx.lineWidth = isLong ? 5.5 : 3.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(angle) * innerR, Math.sin(angle) * innerR);
+          ctx.lineTo(Math.cos(angle) * outerR, Math.sin(angle) * outerR);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Rounded plump 5-pointed golden star body (🌟 silhouette)
+        ctx.save();
+        ctx.translate(c, c);
+        ctx.beginPath();
+        const spikes = 5;
+        const outerRadius = 56;
+        const innerRadius = 26;
+        for (let i = 0; i < spikes * 2; i++) {
+          const r = i % 2 === 0 ? outerRadius : innerRadius;
+          const angle = (i * Math.PI) / spikes - Math.PI / 2;
+          const x = Math.cos(angle) * r;
+          const y = Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = '#ffcb3d';
+        ctx.stroke();
+
+        const starGrad = ctx.createRadialGradient(-10, -14, 4, 0, 0, outerRadius);
+        starGrad.addColorStop(0, '#fffdf0');
+        starGrad.addColorStop(0.35, '#ffe866');
+        starGrad.addColorStop(0.8, '#ffbe2e');
+        starGrad.addColorStop(1, '#f59e0b');
+        ctx.fillStyle = starGrad;
+        ctx.fill();
+        ctx.restore();
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      // 3D beveled 5-pointed star geometry for true 3D depth on the main stars
+      function createStar3DGeometry() {
+        const shape = new THREE.Shape();
+        const spikes = 5;
+        const outerR = 0.34;
+        const innerR = 0.16;
+        for (let i = 0; i < spikes * 2; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const a = (i * Math.PI) / spikes + Math.PI / 2;
+          const x = Math.cos(a) * r;
+          const y = Math.sin(a) * r;
+          if (i === 0) shape.moveTo(x, y);
+          else shape.lineTo(x, y);
+        }
+        shape.closePath();
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: 0.08,
+          bevelEnabled: true,
+          bevelSegments: 3,
+          steps: 1,
+          bevelSize: 0.035,
+          bevelThickness: 0.035
+        });
+        geo.center();
+        return geo;
+      }
+      const star3DGeo = createStar3DGeometry();
+
+      const starTex = createGlowTexture('rgba(255,255,255,1)', 'rgba(255,244,220,0.65)', 'rgba(180,195,255,0.12)');
+      const sparkleTex = createSparkleTexture();
+      const nebulaRoseTex = createGlowTexture('rgba(246,146,198,0.34)', 'rgba(154,96,214,0.16)', 'rgba(30,22,74,0.0)');
+      const nebulaGoldTex = createGlowTexture('rgba(255,212,138,0.26)', 'rgba(128,110,228,0.13)', 'rgba(16,20,60,0.0)');
+
+      // --- Background 3D Starfield ---
+      const bgStarCount = 2200;
+      const bgPositions = new Float32Array(bgStarCount * 3);
+      const bgColors = new Float32Array(bgStarCount * 3);
+      const palette = [
+        new THREE.Color('#ffffff'),
+        new THREE.Color('#ffe7ba'),
+        new THREE.Color('#ffd0e6'),
+        new THREE.Color('#c8d9ff'),
+        new THREE.Color('#d8c4ff')
+      ];
+
+      for (let i = 0; i < bgStarCount; i++) {
+        const radius = 22 + Math.random() * 88;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        bgPositions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+        bgPositions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+        bgPositions[i * 3 + 2] = radius * Math.cos(phi);
+
+        const col = palette[Math.floor(Math.random() * palette.length)];
+        bgColors[i * 3] = col.r;
+        bgColors[i * 3 + 1] = col.g;
+        bgColors[i * 3 + 2] = col.b;
+      }
+
+      const bgGeometry = new THREE.BufferGeometry();
+      bgGeometry.setAttribute('position', new THREE.BufferAttribute(bgPositions, 3));
+      bgGeometry.setAttribute('color', new THREE.BufferAttribute(bgColors, 3));
+
+      const bgMaterial = new THREE.PointsMaterial({
+        size: 0.72,
+        map: starTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const bgStars = new THREE.Points(bgGeometry, bgMaterial);
+      scene.add(bgStars);
+
+      // --- Soft 3D Nebula Clouds ---
+      const nebulaGroup = new THREE.Group();
+      const nebulaConfigs = [
+        { x: -12, y: 6, z: -24, s: 32, tex: nebulaRoseTex },
+        { x: 14, y: -5, z: -26, s: 34, tex: nebulaGoldTex },
+        { x: 0, y: 2, z: -28, s: 38, tex: nebulaRoseTex },
+        { x: -10, y: -10, z: -20, s: 26, tex: nebulaGoldTex }
+      ];
+      nebulaConfigs.forEach(function (cfg) {
+        const mat = new THREE.SpriteMaterial({
+          map: cfg.tex,
+          transparent: true,
+          opacity: 0.88,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+        const spr = new THREE.Sprite(mat);
+        spr.position.set(cfg.x, cfg.y, cfg.z);
+        spr.scale.set(cfg.s, cfg.s, 1);
+        nebulaGroup.add(spr);
+      });
+      scene.add(nebulaGroup);
+
+      // Warm lighting for the 3D golden stars
+      const ambientLight = new THREE.AmbientLight(0xfff1d0, 0.9);
+      scene.add(ambientLight);
+      const keyLight = new THREE.PointLight(0xffe082, 2.2, 60);
+      keyLight.position.set(6, 9, 14);
+      scene.add(keyLight);
+      const rimLight = new THREE.PointLight(0xf6a6c9, 1.3, 60);
+      rimLight.position.set(-8, -5, 10);
+      scene.add(rimLight);
+
+      // --- Constellation Group (Centered slightly upward so bottom cards never cover it) ---
+      const constellationGroup = new THREE.Group();
+      constellationGroup.position.set(0, 0.75, 0);
+      scene.add(constellationGroup);
+
+      const starObjects = [];
+      const hitMeshes = [];
+      const discoveredSet = new Set();
+      let isFinale = false;
+      let hasStarted = false;
+
+      // Create the 7 interactive stars
+      STARS_DATA.forEach(function (data, idx) {
+        const holder = new THREE.Group();
+        holder.position.set(data.pos[0], data.pos[1], data.pos[2]);
+
+        // Core 3D beveled golden 5-pointed star (🌟)
+        const coreMat = new THREE.MeshStandardMaterial({
+          color: 0xffd54f,
+          emissive: 0xffb300,
+          emissiveIntensity: 0.55,
+          metalness: 0.25,
+          roughness: 0.28
+        });
+        const coreMesh = new THREE.Mesh(star3DGeo, coreMat);
+        holder.add(coreMesh);
+
+        // Radiant 🌟 aura + rays sprite
+        const flareMat = new THREE.SpriteMaterial({
+          map: sparkleTex,
+          color: 0xfff3b0,
+          transparent: true,
+          opacity: 0.96,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+        const flareSprite = new THREE.Sprite(flareMat);
+        flareSprite.scale.set(1.45, 1.45, 1);
+        holder.add(flareSprite);
+
+        // Expanding pulse halo ring (shows star is clickable)
+        const ringGeo = new THREE.RingGeometry(0.28, 0.34, 36);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0xf6a6c9,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.58,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+        const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+        holder.add(ringMesh);
+
+        // Generous invisible touch/click target
+        const hitGeo = new THREE.SphereGeometry(0.88, 12, 12);
+        const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+        const hitMesh = new THREE.Mesh(hitGeo, hitMat);
+        hitMesh.userData = { starIndex: idx };
+        holder.add(hitMesh);
+
+        constellationGroup.add(holder);
+        hitMeshes.push(hitMesh);
+
+        starObjects.push({
+          idx: idx,
+          holder: holder,
+          coreMesh: coreMesh,
+          coreMat: coreMat,
+          flareSprite: flareSprite,
+          flareMat: flareMat,
+          ringMesh: ringMesh,
+          ringMat: ringMat,
+          basePos: new THREE.Vector3(data.pos[0], data.pos[1], data.pos[2]),
+          phase: idx * 0.95,
+          lit: false,
+          glowBoost: 0
+        });
+      });
+
+      // Create the 7 constellation connection beams: gracefully arched stardust ribbons + flowing light beads
+      const edgeObjects = CONSTELLATION_EDGES.map(function (pair, edgeIdx) {
+        const startVec = new THREE.Vector3().fromArray(STARS_DATA[pair[0]].pos);
+        const endVec = new THREE.Vector3().fromArray(STARS_DATA[pair[1]].pos);
+
+        // Gentle 3D arc control point so lines look organic and elegant rather than rigid straight sticks
+        const midVec = startVec.clone().add(endVec).multiplyScalar(0.5);
+        midVec.z += (edgeIdx % 2 === 0 ? 0.35 : -0.25);
+        if (edgeIdx === 3 || edgeIdx === 4) {
+          midVec.x += 0.28; // graceful outer bow for the R curve
+        }
+        const curve = new THREE.QuadraticBezierCurve3(startVec, midVec, endVec);
+        const samplePoints = curve.getPoints(32);
+
+        // Luminous dotted/stardust curve ribbon
+        const dotCount = 26;
+        const dotPositions = new Float32Array(dotCount * 3);
+        const dotColors = new Float32Array(dotCount * 3);
+        for (let i = 0; i < dotCount; i++) {
+          const p = curve.getPoint(i / (dotCount - 1));
+          dotPositions[i * 3] = p.x;
+          dotPositions[i * 3 + 1] = p.y;
+          dotPositions[i * 3 + 2] = p.z;
+          const mix = i / (dotCount - 1);
+          const c = new THREE.Color('#ffe082').lerp(new THREE.Color('#f8b4d2'), Math.sin(mix * Math.PI));
+          dotColors[i * 3] = c.r;
+          dotColors[i * 3 + 1] = c.g;
+          dotColors[i * 3 + 2] = c.b;
+        }
+        const dotsGeo = new THREE.BufferGeometry();
+        dotsGeo.setAttribute('position', new THREE.BufferAttribute(dotPositions, 3));
+        dotsGeo.setAttribute('color', new THREE.BufferAttribute(dotColors, 3));
+        dotsGeo.setDrawRange(0, 0);
+
+        const dotsMat = new THREE.PointsMaterial({
+          size: 0.24,
+          map: starTex,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+        const dotsLine = new THREE.Points(dotsGeo, dotsMat);
+        constellationGroup.add(dotsLine);
+
+        // Soft glowing curved core thread
+        const curveGeo = new THREE.BufferGeometry().setFromPoints(samplePoints);
+        curveGeo.setDrawRange(0, 0);
+        const material = new THREE.LineBasicMaterial({
+          color: 0xffe49e,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending
+        });
+        const line = new THREE.Line(curveGeo, material);
+        constellationGroup.add(line);
+
+        // Flowing traveling light spark gliding along the beam
+        const travelerMat = new THREE.SpriteMaterial({
+          map: starTex,
+          color: 0xfff8dc,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+        const traveler = new THREE.Sprite(travelerMat);
+        traveler.scale.set(0.55, 0.55, 1);
+        traveler.position.copy(startVec);
+        constellationGroup.add(traveler);
+
+        return {
+          a: pair[0],
+          b: pair[1],
+          startVec: startVec,
+          endVec: endVec,
+          curve: curve,
+          sampleCount: samplePoints.length,
+          dotCount: dotCount,
+          line: line,
+          material: material,
+          dotsLine: dotsLine,
+          dotsMat: dotsMat,
+          traveler: traveler,
+          travelerMat: travelerMat,
+          phase: edgeIdx * 0.45,
+          active: false,
+          progress: 0
+        };
+      });
+
+      // --- Burst Particles (spawned when a star is clicked or on finale) ---
+      const burstParticles = [];
+      function spawnStarBurst(worldPos, count, isBig) {
+        for (let i = 0; i < count; i++) {
+          const mat = new THREE.SpriteMaterial({
+            map: starTex,
+            color: i % 2 === 0 ? 0xffe4a8 : 0xf8b2d2,
+            transparent: true,
+            opacity: 1,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+          });
+          const spr = new THREE.Sprite(mat);
+          spr.position.copy(worldPos);
+          const s = (isBig ? 0.34 : 0.22) + Math.random() * 0.22;
+          spr.scale.set(s, s, 1);
+
+          const speed = (isBig ? 0.045 : 0.028) + Math.random() * 0.045;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const vel = new THREE.Vector3(
+            speed * Math.sin(phi) * Math.cos(theta),
+            speed * Math.sin(phi) * Math.sin(theta),
+            speed * Math.cos(phi)
+          );
+
+          constellationGroup.add(spr);
+          burstParticles.push({
+            sprite: spr,
+            mat: mat,
+            vel: vel,
+            life: 1.0,
+            decay: 0.012 + Math.random() * 0.012
+          });
+        }
+      }
+
+      // --- Shooting Stars (Meteors) ---
+      const meteors = [];
+      function spawnShootingStar(playAudio) {
+        const start = new THREE.Vector3(
+          (Math.random() - 0.5) * 32,
+          7 + Math.random() * 11,
+          -14 - Math.random() * 14
+        );
+        const dir = new THREE.Vector3(
+          (Math.random() > 0.5 ? 1 : -1) * (0.28 + Math.random() * 0.22),
+          -(0.16 + Math.random() * 0.14),
+          0.04
+        );
+        const tailLen = 3.2 + Math.random() * 2.2;
+        const tailPos = start.clone().sub(dir.clone().normalize().multiplyScalar(tailLen));
+
+        const geo = new THREE.BufferGeometry().setFromPoints([start, tailPos]);
+        const mat = new THREE.LineBasicMaterial({
+          color: 0xfff3d4,
+          transparent: true,
+          opacity: 0.95,
+          blending: THREE.AdditiveBlending
+        });
+        const line = new THREE.Line(geo, mat);
+        scene.add(line);
+
+        const headMat = new THREE.SpriteMaterial({
+          map: sparkleTex,
+          color: 0xffffff,
+          transparent: true,
+          opacity: 1,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+        const head = new THREE.Sprite(headMat);
+        head.position.copy(start);
+        head.scale.set(0.95, 0.95, 1);
+        scene.add(head);
+
+        meteors.push({
+          line: line,
+          mat: mat,
+          head: head,
+          headMat: headMat,
+          pos: start,
+          dir: dir,
+          tailLen: tailLen,
+          life: 1.0
+        });
+
+        if (playAudio) playWhoosh();
+      }
+
+      // Periodic ambient shooting stars
+      let meteorTimer = 0;
+
+      // =========================================================
+      // 4. UI ELEMENTS & STATE UPDATES
+      // =========================================================
+      const hudTop = document.getElementById('hudTop');
+      const progressText = document.getElementById('progressText');
+      const starDots = document.querySelectorAll('.star-dot');
+      const welcomeOverlay = document.getElementById('welcomeOverlay');
+      const startBtn = document.getElementById('startBtn');
+      const skyTip = document.getElementById('skyTip');
+      const messageDock = document.getElementById('messageDock');
+      const messageMeta = document.getElementById('messageMeta');
+      const messageBody = document.getElementById('messageBody');
+      const messageHint = document.getElementById('messageHint');
+      const finalDock = document.getElementById('finalDock');
+      const constellationBanner = document.getElementById('constellationBanner');
+      const admireBtn = document.getElementById('admireBtn');
+      const meteorShowerBtn = document.getElementById('meteorShowerBtn');
+      const replayBtn = document.getElementById('replayBtn');
+      const reopenPill = document.getElementById('reopenPill');
+      const reopenFinalBtn = document.getElementById('reopenFinalBtn');
+      const wishBtn = document.getElementById('wishBtn');
+      const soundBtn = document.getElementById('soundBtn');
+      const resetBtn = document.getElementById('resetBtn');
+
+      let finaleTimeout = null;
+      let tipTimeout = null;
+
+      function toArabicDigits(num) {
+        const digits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+        return String(num).replace(/\d/g, function (d) { return digits[Number(d)]; });
+      }
+
+      function updateProgressUI() {
+        const count = discoveredSet.size;
+        progressText.textContent = '✦ ' + count + ' / 7 نجوم';
+        starDots.forEach(function (dot, i) {
+          dot.classList.toggle('lit', i < count);
+        });
+      }
+
+      function activateStar(idx) {
+        if (!hasStarted) return;
+        initAudio();
+
+        const starObj = starObjects[idx];
+        const data = STARS_DATA[idx];
+        const wasNew = !discoveredSet.has(idx);
+
+        if (wasNew) {
+          discoveredSet.add(idx);
+          starObj.lit = true;
+          starObj.glowBoost = 1.0;
+          starObj.coreMat.color.setHex(0xffe873);
+          starObj.coreMat.emissiveIntensity = 1.05;
+          starObj.flareMat.color.setHex(0xfff6c2);
+          spawnStarBurst(starObj.basePos, 22, false);
+          playStarChime(discoveredSet.size - 1);
+          updateProgressUI();
+
+          // Activate any constellation edges where both endpoints are now lit
+          edgeObjects.forEach(function (edge) {
+            if (discoveredSet.has(edge.a) && discoveredSet.has(edge.b)) {
+              edge.active = true;
+            }
+          });
+        } else {
+          // Clicking an already-lit star replays its gentle sparkle & message
+          starObj.glowBoost = 0.7;
+          spawnStarBurst(starObj.basePos, 10, false);
+          playStarChime(idx);
+        }
+
+        // Hide the initial tip after first interaction
+        skyTip.classList.remove('visible');
+
+        // Show message card unless finale card is already visible
+        if (!isFinale) {
+          const orderNum = wasNew ? discoveredSet.size : idx + 1;
+          messageMeta.textContent = '✦ النجمة ' + toArabicDigits(orderNum) + ' من ٧';
+          messageBody.textContent = data.message;
+
+          if (discoveredSet.size < STARS_DATA.length) {
+            const left = STARS_DATA.length - discoveredSet.size;
+            messageHint.textContent = left === 1
+              ? 'باقي نجمة واحدة بس عشان تكتمل الصورة ✨'
+              : 'اختاري نجمة تانية بتنور في السما ✨';
+          } else {
+            messageHint.textContent = 'السماء بتجمع النجوم دلوقتي... ✨';
+          }
+          messageDock.classList.add('visible');
+        }
+
+        // Trigger the grand "R" Constellation Finale once all 7 are lit!
+        if (wasNew && discoveredSet.size === STARS_DATA.length && !isFinale) {
+          triggerFinale();
+        }
+      }
+
+      function triggerFinale() {
+        isFinale = true;
+        // Make sure every single edge of the "R" is active
+        edgeObjects.forEach(function (edge) { edge.active = true; });
+
+        // Smoothly pull camera back & center straight on the "R"
+        cameraState.targetYaw = 0;
+        cameraState.targetPitch = 0.04;
+        cameraState.targetDistance = getIdealDistance(true);
+        cameraState.finaleOrbit = true;
+
+        // Festive shooting stars + stardust bursts
+        starObjects.forEach(function (s, i) {
+          setTimeout(function () {
+            s.glowBoost = 1.1;
+            spawnStarBurst(s.basePos, 16, true);
+          }, i * 110);
+        });
+
+        setTimeout(function () { spawnShootingStar(false); }, 350);
+        setTimeout(function () { spawnShootingStar(false); }, 900);
+        playFinaleChord();
+
+        if (finaleTimeout) clearTimeout(finaleTimeout);
+        finaleTimeout = setTimeout(function () {
+          messageDock.classList.remove('visible');
+          constellationBanner.classList.add('visible');
+          finalDock.classList.add('visible');
+          reopenPill.classList.remove('visible');
+        }, 1850);
+      }
+
+      function resetExperience() {
+        if (finaleTimeout) clearTimeout(finaleTimeout);
+        discoveredSet.clear();
+        isFinale = false;
+        cameraState.finaleOrbit = false;
+        cameraState.targetYaw = 0;
+        cameraState.targetPitch = 0.06;
+        cameraState.targetDistance = getIdealDistance(false);
+
+        starObjects.forEach(function (s) {
+          s.lit = false;
+          s.glowBoost = 0;
+          s.coreMat.color.setHex(0xffd54f);
+          s.coreMat.emissiveIntensity = 0.55;
+          s.flareMat.color.setHex(0xfff3b0);
+        });
+
+        edgeObjects.forEach(function (edge) {
+          edge.active = false;
+          edge.progress = 0;
+          edge.material.opacity = 0;
+          edge.dotsMat.opacity = 0;
+          edge.travelerMat.opacity = 0;
+          edge.line.geometry.setDrawRange(0, 0);
+          edge.dotsLine.geometry.setDrawRange(0, 0);
+        });
+
+        updateProgressUI();
+        messageDock.classList.remove('visible');
+        finalDock.classList.remove('visible');
+        constellationBanner.classList.remove('visible');
+        reopenPill.classList.remove('visible');
+
+        if (hasStarted) {
+          skyTip.classList.add('visible');
+          if (tipTimeout) clearTimeout(tipTimeout);
+          tipTimeout = setTimeout(function () {
+            skyTip.classList.remove('visible');
+          }, 5500);
+        }
+      }
+
+      // =========================================================
+      // 5. BUTTON & POINTER CONTROLS (ORBIT + RAYCAST TAP)
+      // =========================================================
+      startBtn.addEventListener('click', function () {
+        initAudio();
+        hasStarted = true;
+        welcomeOverlay.classList.add('hidden');
+        hudTop.classList.add('visible');
+        cameraState.targetDistance = getIdealDistance(false);
+        cameraState.autoOrbit = false;
+        spawnShootingStar(true);
+
+        skyTip.classList.add('visible');
+        if (tipTimeout) clearTimeout(tipTimeout);
+        tipTimeout = setTimeout(function () {
+          skyTip.classList.remove('visible');
+        }, 6000);
+      });
+
+      soundBtn.addEventListener('click', function () {
+        initAudio();
+        isMuted = !isMuted;
+        soundBtn.textContent = isMuted ? '🔇' : '🔊';
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.45, audioCtx.currentTime, 0.08);
+        }
+      });
+
+      wishBtn.addEventListener('click', function () {
+        initAudio();
+        spawnShootingStar(true);
+      });
+
+      resetBtn.addEventListener('click', function () {
+        initAudio();
+        resetExperience();
+      });
+
+      admireBtn.addEventListener('click', function () {
+        finalDock.classList.remove('visible');
+        reopenPill.classList.add('visible');
+      });
+
+      reopenFinalBtn.addEventListener('click', function () {
+        reopenPill.classList.remove('visible');
+        finalDock.classList.add('visible');
+      });
+
+      meteorShowerBtn.addEventListener('click', function () {
+        initAudio();
+        for (let i = 0; i < 6; i++) {
+          setTimeout(function () {
+            spawnShootingStar(i === 0);
+          }, i * 240);
+        }
+      });
+
+      replayBtn.addEventListener('click', function () {
+        initAudio();
+        resetExperience();
+      });
+
+      // Pointer drag to orbit + clean tap detection for raycasting stars
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      let isPointerDown = false;
+      let dragMoved = 0;
+      let lastX = 0;
+      let lastY = 0;
+      let hoveredStarIdx = -1;
+
+      function updatePointerNDC(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      }
+
+      function pickStar(clientX, clientY) {
+        updatePointerNDC(clientX, clientY);
+        raycaster.setFromCamera(pointerNDC, camera);
+        const intersects = raycaster.intersectObjects(hitMeshes, false);
+        if (intersects.length > 0) {
+          return intersects[0].object.userData.starIndex;
+        }
+        return -1;
+      }
+
+      renderer.domElement.addEventListener('pointerdown', function (e) {
+        isPointerDown = true;
+        dragMoved = 0;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        cameraState.finaleOrbit = false;
+      });
+
+      window.addEventListener('pointermove', function (e) {
+        if (isPointerDown) {
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          dragMoved += Math.abs(dx) + Math.abs(dy);
+          lastX = e.clientX;
+          lastY = e.clientY;
+
+          cameraState.targetYaw -= dx * 0.0055;
+          cameraState.targetPitch = Math.max(-0.55, Math.min(0.65, cameraState.targetPitch + dy * 0.0045));
+        } else if (hasStarted) {
+          const hit = pickStar(e.clientX, e.clientY);
+          hoveredStarIdx = hit;
+          container.style.cursor = hit !== -1 ? 'pointer' : 'grab';
+        }
+      });
+
+      window.addEventListener('pointerup', function (e) {
+        if (!isPointerDown) return;
+        isPointerDown = false;
+        if (dragMoved < 10 && hasStarted) {
+          const hit = pickStar(e.clientX, e.clientY);
+          if (hit !== -1) {
+            activateStar(hit);
+          }
+        }
+      });
+
+      renderer.domElement.addEventListener('wheel', function (e) {
+        if (!hasStarted) return;
+        e.preventDefault();
+        cameraState.targetDistance = Math.max(8.5, Math.min(24, cameraState.targetDistance + e.deltaY * 0.008));
+      }, { passive: false });
+
+      window.addEventListener('resize', function () {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        if (hasStarted) {
+          cameraState.targetDistance = getIdealDistance(isFinale);
+        }
+      });
+
+      // =========================================================
+      // 6. MAIN ANIMATION LOOP
+      // =========================================================
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        // Gentle automatic drift on welcome screen or finale
+        if (cameraState.autoOrbit) {
+          cameraState.targetYaw = Math.sin(elapsed * 0.14) * 0.35;
+          cameraState.targetPitch = 0.08 + Math.cos(elapsed * 0.11) * 0.05;
+        } else if (cameraState.finaleOrbit) {
+          cameraState.targetYaw = Math.sin(elapsed * 0.24) * 0.26;
+          cameraState.targetPitch = 0.05 + Math.sin(elapsed * 0.17) * 0.05;
+        }
+
+        // Smooth camera damping
+        cameraState.yaw += (cameraState.targetYaw - cameraState.yaw) * 0.065;
+        cameraState.pitch += (cameraState.targetPitch - cameraState.pitch) * 0.065;
+        cameraState.distance += (cameraState.targetDistance - cameraState.distance) * 0.055;
+
+        camera.position.x = cameraState.distance * Math.sin(cameraState.yaw) * Math.cos(cameraState.pitch);
+        camera.position.y = cameraState.distance * Math.sin(cameraState.pitch) + 0.55;
+        camera.position.z = cameraState.distance * Math.cos(cameraState.yaw) * Math.cos(cameraState.pitch);
+        camera.lookAt(0, 0.55, 0);
+
+        // Slow cosmic rotation of background stars & nebula
+        bgStars.rotation.y = elapsed * 0.012;
+        bgStars.rotation.x = Math.sin(elapsed * 0.008) * 0.04;
+        nebulaGroup.rotation.z = Math.sin(elapsed * 0.04) * 0.05;
+
+        // Animate the 7 interactive stars
+        starObjects.forEach(function (s) {
+          // Subtle floating & gentle 3D tilt/spin for the 🌟 stars
+          const bob = Math.sin(elapsed * 1.4 + s.phase) * 0.06;
+          s.holder.position.y = s.basePos.y + bob;
+          s.coreMesh.rotation.y = Math.sin(elapsed * 0.9 + s.phase) * 0.45;
+          s.coreMesh.rotation.z = Math.sin(elapsed * 0.7 + s.phase) * 0.14;
+
+          if (s.glowBoost > 0) {
+            s.glowBoost = Math.max(0, s.glowBoost - dt * 1.4);
+          }
+
+          const isHovered = hoveredStarIdx === s.idx;
+          const pulse = 1 + Math.sin(elapsed * 2.6 + s.phase) * 0.12;
+          const coreScale = (s.lit ? 1.2 : (isHovered ? 1.18 : 1.0)) * (1 + s.glowBoost * 0.3);
+          s.coreMesh.scale.set(coreScale, coreScale, coreScale);
+
+          const flareBase = s.lit ? (isFinale ? 2.3 : 1.95) : (isHovered ? 1.85 : 1.48);
+          const flareSize = flareBase * pulse + s.glowBoost * 1.15;
+          s.flareSprite.scale.set(flareSize, flareSize, 1);
+
+          // Billboard the pulse ring toward the camera
+          s.ringMesh.lookAt(camera.position);
+          if (!s.lit) {
+            const ringCycle = (elapsed * 0.75 + s.phase * 0.3) % 1;
+            const ringScale = 0.85 + ringCycle * 1.45;
+            s.ringMesh.scale.set(ringScale, ringScale, 1);
+            s.ringMat.opacity = (1 - ringCycle) * (isHovered ? 0.85 : 0.52);
+          } else {
+            const gentleRing = 1.15 + Math.sin(elapsed * 2 + s.phase) * 0.12;
+            s.ringMesh.scale.set(gentleRing, gentleRing, 1);
+            s.ringMat.opacity = isFinale ? 0.42 : 0.25;
+            s.ringMat.color.setHex(0xffdf9e);
+          }
+        });
+
+        // Animate curved stardust constellation ribbons & traveling light sparks
+        edgeObjects.forEach(function (edge) {
+          if (edge.active) {
+            if (edge.progress < 1) {
+              edge.progress = Math.min(1, edge.progress + dt * 1.2);
+              edge.line.geometry.setDrawRange(0, Math.max(2, Math.floor(edge.sampleCount * edge.progress)));
+              edge.dotsLine.geometry.setDrawRange(0, Math.max(1, Math.floor(edge.dotCount * edge.progress)));
+            }
+            const targetOp = isFinale ? (0.72 + Math.sin(elapsed * 2.4 + edge.phase) * 0.14) : 0.5;
+            edge.material.opacity += (targetOp * 0.6 - edge.material.opacity) * 0.08;
+            edge.dotsMat.opacity += (targetOp * 1.25 - edge.dotsMat.opacity) * 0.08;
+
+            // Glide glowing spark along the arched curve
+            const t = (elapsed * 0.42 + edge.phase) % 1;
+            const sparkT = t * edge.progress;
+            edge.traveler.position.copy(edge.curve.getPoint(sparkT));
+            edge.travelerMat.opacity = Math.sin(t * Math.PI) * (isFinale ? 0.95 : 0.72);
+          }
+        });
+
+        // Update burst particles
+        for (let i = burstParticles.length - 1; i >= 0; i--) {
+          const p = burstParticles[i];
+          p.sprite.position.add(p.vel);
+          p.vel.multiplyScalar(0.975);
+          p.life -= p.decay;
+          p.mat.opacity = Math.max(0, p.life);
+          if (p.life <= 0) {
+            constellationGroup.remove(p.sprite);
+            p.mat.dispose();
+            burstParticles.splice(i, 1);
+          }
+        }
+
+        // Ambient shooting stars every ~6 seconds
+        meteorTimer += dt;
+        if (meteorTimer > 6.2) {
+          meteorTimer = 0;
+          spawnShootingStar(false);
+        }
+
+        // Update shooting stars
+        for (let i = meteors.length - 1; i >= 0; i--) {
+          const m = meteors[i];
+          m.pos.add(m.dir);
+          m.life -= dt * 0.85;
+          const tail = m.pos.clone().sub(m.dir.clone().normalize().multiplyScalar(m.tailLen));
+          m.line.geometry.setFromPoints([m.pos, tail]);
+          m.head.position.copy(m.pos);
+          m.mat.opacity = Math.max(0, m.life * 0.9);
+          m.headMat.opacity = Math.max(0, m.life);
+
+          if (m.life <= 0) {
+            scene.remove(m.line);
+            scene.remove(m.head);
+            m.line.geometry.dispose();
+            m.mat.dispose();
+            m.headMat.dispose();
+            meteors.splice(i, 1);
+          }
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
